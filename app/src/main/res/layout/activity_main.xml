@@ -2,185 +2,244 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F3F7"
+    android:background="@color/bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingStart="14dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
 
-    <!-- 顶栏：标题 / 状态 / 连接按钮 -->
+    <!-- ═══════════ 顶栏卡片：标题 / 状态 / 连接 ═══════════ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:background="@drawable/bg_card"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="蓝牙小车遥控"
-            android:textColor="#1F2329"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="蓝牙小车遥控"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="ESP32 · 蓝牙串口遥控"
+                    android:textColor="@color/text_hint"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chip"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:text="未连接"
+                android:textColor="@color/state_err"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/deviceText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="未选择设备"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/connectBtn"
+                style="@style/PrimaryButton"
+                android:layout_width="108dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="10dp"
+                android:text="连接蓝牙" />
+        </LinearLayout>
 
         <View
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/statusText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="未连接"
-            android:textColor="#D64545"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/connectBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:minWidth="100dp"
-            android:text="连接蓝牙" />
-    </LinearLayout>
-
-    <!-- 第二行：设备名 / 选项 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/deviceText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="未选择设备"
-            android:textColor="#6B7280"
-            android:textSize="13sp" />
+            android:layout_marginTop="12dp"
+            android:background="@color/divider" />
 
         <CheckBox
             android:id="@+id/autoStopCheck"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:checked="true"
-            android:text="松开自动停止"
-            android:textColor="#1F2329"
+            android:text="松开按键自动停止"
+            android:textColor="@color/text_primary"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <!-- ═══════════ 自然语言指令卡片 ═══════════ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="#FFFFFF"
-        android:elevation="2dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:elevation="3dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:padding="12dp">
 
         <EditText
             android:id="@+id/commandInput"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="#F3F6FA"
+            android:background="@drawable/bg_input"
             android:hint="前进2米 或 跑3秒"
             android:inputType="text"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
             android:singleLine="true"
-            android:textColor="#1F2937"
-            android:textColorHint="#91A0B2"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint"
             android:textSize="14sp" />
 
         <Button
             android:id="@+id/sendCmdBtn"
             style="@style/CommandButton"
-            android:layout_width="72dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="6dp"
+            android:layout_width="76dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
             android:text="发送" />
-
     </LinearLayout>
 
-    <!-- 方向盘：语音在中心，停止在最下面 -->
-    <GridLayout
-        android:id="@+id/pad"
-        android:layout_width="wrap_content"
+    <!-- ═══════════ 方向控制卡片 ═══════════ -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="10dp"
-        android:columnCount="3"
-        android:rowCount="4">
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <Button
-            android:id="@+id/btnUp"
-            style="@style/PadButton"
-            android:layout_column="1"
-            android:layout_row="0"
-            android:text="▲\n前进" />
+        <TextView
+            style="@style/SectionLabel"
+            android:text="方向控制" />
 
-        <Button
-            android:id="@+id/btnLeft"
-            style="@style/PadButton"
-            android:layout_column="0"
-            android:layout_row="1"
-            android:text="◀\n左转" />
-
-        <Button
-            android:id="@+id/voiceBtn"
-            style="@style/VoiceButton"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_margin="6dp"
-            android:layout_column="1"
-            android:layout_row="1"
-            android:text="🎙\n语音" />
-
-        <Button
-            android:id="@+id/btnRight"
-            style="@style/PadButton"
-            android:layout_column="2"
-            android:layout_row="1"
-            android:text="▶\n右转" />
-
-        <Button
-            android:id="@+id/btnDown"
-            style="@style/PadButton"
-            android:layout_column="1"
-            android:layout_row="2"
-            android:text="▼\n后退" />
-
-        <Button
-            android:id="@+id/btnStop"
-            style="@style/PadButtonStop"
-            android:layout_width="220dp"
-            android:layout_height="25dp"
-            android:layout_margin="6dp"
-            android:layout_column="0"
-            android:layout_columnSpan="3"
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_row="3"
-            android:minHeight="0dp"
-            android:padding="0dp"
-            android:text="停止" />
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
 
-    </GridLayout>
+            <!-- 3×3 方向盘：中心是语音键 -->
+            <GridLayout
+                android:id="@+id/pad"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:columnCount="3"
+                android:rowCount="3">
 
-    <!-- 收发日志 -->
-    <TextView
-        android:id="@+id/logText"
+                <Button
+                    android:id="@+id/btnUp"
+                    style="@style/PadButton"
+                    android:layout_column="1"
+                    android:layout_row="0"
+                    android:text="▲&#10;前进" />
+
+                <Button
+                    android:id="@+id/btnLeft"
+                    style="@style/PadButton"
+                    android:layout_column="0"
+                    android:layout_row="1"
+                    android:text="◀&#10;左转" />
+
+                <Button
+                    android:id="@+id/voiceBtn"
+                    style="@style/VoiceButton"
+                    android:layout_column="1"
+                    android:layout_row="1"
+                    android:text="🎙&#10;语音" />
+
+                <Button
+                    android:id="@+id/btnRight"
+                    style="@style/PadButton"
+                    android:layout_column="2"
+                    android:layout_row="1"
+                    android:text="▶&#10;右转" />
+
+                <Button
+                    android:id="@+id/btnDown"
+                    style="@style/PadButton"
+                    android:layout_column="1"
+                    android:layout_row="2"
+                    android:text="▼&#10;后退" />
+            </GridLayout>
+
+            <Button
+                android:id="@+id/btnStop"
+                style="@style/PadButtonStop"
+                android:layout_marginTop="10dp"
+                android:text="停止" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ═══════════ 运行日志卡片 ═══════════ -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1"
-        android:background="#FFFFFF"
-        android:padding="8dp"
-        android:scrollbars="vertical"
-        android:textColor="#374151"
-        android:textSize="12sp" />
+        android:background="@drawable/bg_card"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            style="@style/SectionLabel"
+            android:text="运行日志" />
+
+        <TextView
+            android:id="@+id/logText"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_log"
+            android:padding="10dp"
+            android:scrollbars="vertical"
+            android:textColor="@color/text_log"
+            android:textSize="12sp" />
+    </LinearLayout>
 
 </LinearLayout>

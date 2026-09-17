@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 停止键：红色圆角长条，按下加深 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 按下时颜色加深 -->
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="48dp" />
-            <solid android:color="#A83434" />
+            <corners android:radius="16dp" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/stop_dark"
+                android:startColor="@color/stop" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="48dp" />
-            <solid android:color="#D64545" />
+            <corners android:radius="16dp" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/stop"
+                android:startColor="@color/stop_light" />
         </shape>
     </item>
 </selector>

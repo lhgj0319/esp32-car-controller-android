@@ -11,13 +11,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -90,6 +97,15 @@ public class MainActivity extends Activity {
     private final List<BluetoothDevice> mDiscovered = new ArrayList<>();
     private boolean mDiscovering;
     private AlertDialog mDeviceDialog;
+    private DeviceListAdapter mDeviceAdapter;
+    private TextView mDeviceCountText;
+    private TextView mSearchText;
+    private TextView mSearchSubText;
+    private View mSearchProgress;
+    private View mEmptyView;
+
+    /** 临时：注入假设备行用于界面预览验证（发布前置 false） */
+    private static final boolean PREVIEW_DEVICE_ROWS = false;
 
     /** 蓝牙搜索广播接收器 */
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
@@ -116,6 +132,7 @@ public class MainActivity extends Activity {
             } else if (BluetoothAdapter.ACTION_DISCOVERY_STARTED.equals(action)) {
                 mDiscovering = true;
                 appendLog("正在搜索附近蓝牙设备…（请确保手机「位置信息」已开启）");
+                refreshDeviceDialog();
             } else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(action)) {
                 mDiscovering = false;
                 appendLog("搜索完成，共发现 " + mDiscovered.size() + " 个新设备");
@@ -300,58 +317,178 @@ public class MainActivity extends Activity {
         }
         mDeviceDialog = buildDeviceDialog();
         mDeviceDialog.show();
+        syncDeviceDialog();
     }
 
+    /** 原地刷新列表与搜索状态，不再重建对话框 */
     private void refreshDeviceDialog() {
         if (mDeviceDialog != null && mDeviceDialog.isShowing()) {
-            AlertDialog fresh = buildDeviceDialog();
-            mDeviceDialog.dismiss();
-            mDeviceDialog = fresh;
-            mDeviceDialog.show();
+            syncDeviceDialog();
+        }
+    }
+
+    private void syncDeviceDialog() {
+        if (mDeviceAdapter == null) return;
+        mDeviceAdapter.reload();
+        mDeviceAdapter.notifyDataSetChanged();
+
+        // 列表只放真实设备，搜索入口固定在底部
+        int n = mDeviceAdapter.getCount();
+        if (mDeviceCountText != null) mDeviceCountText.setText(n + " 台");
+        if (mSearchText != null) {
+            mSearchText.setText(mDiscovering ? "正在搜索…" : "搜索新设备");
+            mSearchSubText.setText(mDiscovering
+                    ? "已发现 " + mDiscovered.size() + " 台，点此停止"
+                    : "扫描周围可连接的蓝牙设备");
+            mSearchProgress.setVisibility(mDiscovering ? View.VISIBLE : View.GONE);
         }
     }
 
     private AlertDialog buildDeviceDialog() {
-        final List<BluetoothDevice> devices = new ArrayList<>();
-        final List<String> labels = new ArrayList<>();
+        View content = getLayoutInflater().inflate(R.layout.dialog_device_list, null);
 
-        Set<BluetoothDevice> bonded = mAdapter.getBondedDevices();
-        if (bonded != null) {
-            for (BluetoothDevice d : bonded) {
-                devices.add(d);
-                labels.add((d.getName() == null ? "未知设备" : d.getName()) + "\n" + d.getAddress() + "（已配对）");
+        mDeviceCountText = content.findViewById(R.id.deviceCountText);
+        mSearchText = content.findViewById(R.id.searchText);
+        mSearchSubText = content.findViewById(R.id.searchSubText);
+        mSearchProgress = content.findViewById(R.id.searchProgress);
+        mEmptyView = content.findViewById(R.id.emptyView);
+
+        ListView list = content.findViewById(R.id.deviceList);
+        mDeviceAdapter = new DeviceListAdapter();
+        list.setAdapter(mDeviceAdapter);
+        list.setEmptyView(mEmptyView);
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            Dev it = mDeviceAdapter.itemAt(position);
+            if (it == null || it.device == null) return;
+            if (mDeviceDialog != null) mDeviceDialog.dismiss();
+            connect(it.device);
+        });
+
+        content.findViewById(R.id.searchRow).setOnClickListener(v -> {
+            if (mDiscovering) {
+                if (mAdapter.isDiscovering()) mAdapter.cancelDiscovery();
+                mDiscovering = false;
+            } else {
+                startDiscovery();
+            }
+            syncDeviceDialog();
+        });
+
+        content.findViewById(R.id.closeBtn).setOnClickListener(v -> {
+            if (mAdapter != null && mAdapter.isDiscovering()) mAdapter.cancelDiscovery();
+            if (mDeviceDialog != null) mDeviceDialog.dismiss();
+        });
+
+        AlertDialog dlg = new AlertDialog.Builder(this).setView(content).create();
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        return dlg;
+    }
+
+    /** 列表行数据：与 BluetoothDevice 解耦，便于展示与预览 */
+    private static class Dev {
+        final BluetoothDevice device;
+        final String name;
+        final String mac;
+        final boolean bonded;
+
+        Dev(BluetoothDevice device, String name, String mac, boolean bonded) {
+            this.device = device;
+            this.name = name;
+            this.mac = mac;
+            this.bonded = bonded;
+        }
+    }
+
+    /** 设备列表适配器：已配对在前，已发现在后 */
+    private class DeviceListAdapter extends BaseAdapter {
+
+        private final List<Dev> items = new ArrayList<>();
+
+        void reload() {
+            items.clear();
+
+            Set<BluetoothDevice> b = mAdapter.getBondedDevices();
+            if (b != null) {
+                for (BluetoothDevice d : b) {
+                    items.add(new Dev(d, safeName(d), d.getAddress(), true));
+                }
+            }
+            for (BluetoothDevice d : mDiscovered) {
+                boolean dup = false;
+                for (Dev x : items) {
+                    if (x.mac != null && x.mac.equals(d.getAddress())) { dup = true; break; }
+                }
+                if (!dup) {
+                    items.add(new Dev(d, safeName(d), d.getAddress(), false));
+                }
+            }
+            if (PREVIEW_DEVICE_ROWS) {
+                items.add(new Dev(null, "ESP32-Car-01", "AA:BB:CC:11:22:33", true));
+                items.add(new Dev(null, "HC-05", "98:D3:31:70:12:AB", false));
+                items.add(new Dev(null, "联想小新Pad Pro 2021 键盘", "00:11:22:33:44:55", false));
             }
         }
-        for (BluetoothDevice d : mDiscovered) {
-            boolean already = false;
-            for (BluetoothDevice b : devices) {
-                if (b != null && b.getAddress().equals(d.getAddress())) { already = true; break; }
-            }
-            if (!already) {
-                devices.add(d);
-                labels.add(deviceLabel(d) + "（未配对）");
-            }
-        }
-        devices.add(null);
-        labels.add(mDiscovering ? "⏳ 正在搜索新设备…" : "🔍 搜索新设备…");
 
-        return new AlertDialog.Builder(this)
-                .setTitle("选择蓝牙设备")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    BluetoothDevice dev = devices.get(which);
-                    if (dev == null) {
-                        startDiscovery();
-                        // 保持对话框打开，边搜边刷新
-                        mUi.postDelayed(this::showDeviceDialog, 300);
-                    } else {
-                        if (mDeviceDialog != null) mDeviceDialog.dismiss();
-                        connect(dev);
-                    }
-                })
-                .setNegativeButton("关闭", (d, w) -> {
-                    if (mAdapter != null && mAdapter.isDiscovering()) mAdapter.cancelDiscovery();
-                })
-                .create();
+        Dev itemAt(int position) {
+            return position >= 0 && position < items.size() ? items.get(position) : null;
+        }
+
+        @Override
+        public int getCount() { return items.size(); }
+
+        @Override
+        public Object getItem(int position) { return items.get(position); }
+
+        @Override
+        public long getItemId(int position) { return position; }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) {
+                v = getLayoutInflater().inflate(R.layout.item_device, parent, false);
+            }
+
+            TextView icon = v.findViewById(R.id.deviceIcon);
+            TextView name = v.findViewById(R.id.deviceName);
+            TextView mac = v.findViewById(R.id.deviceMac);
+            TextView tag = v.findViewById(R.id.deviceTag);
+
+            Dev it = items.get(position);
+            String n = it.name == null ? "" : it.name;
+
+            icon.setText(n.isEmpty() ? "?" : n.substring(0, 1).toUpperCase());
+            name.setText(n.isEmpty() ? "未知设备" : n);
+            mac.setText(it.mac == null ? "" : it.mac);
+
+            tag.setVisibility(View.VISIBLE);
+            if (it.bonded) {
+                tag.setText("已配对");
+                tag.setBackgroundResource(R.drawable.bg_tag_bonded);
+                tag.setTextColor(0xFF3556E8);
+            } else {
+                tag.setText("未配对");
+                tag.setBackgroundResource(R.drawable.bg_tag_new);
+                tag.setTextColor(0xFF0E9A8C);
+            }
+            return v;
+        }
+    }
+
+    /** 读取设备名；缺 BLUETOOTH_CONNECT 权限或名为空时返回「未知设备」 */
+    private String safeName(BluetoothDevice d) {
+        String n = null;
+        try {
+            n = d.getName();
+        } catch (SecurityException ignored) {
+            // 权限不足时读不到名字
+        }
+        return (n == null || n.trim().isEmpty()) ? "未知设备" : n;
     }
 
     private void startDiscovery() {

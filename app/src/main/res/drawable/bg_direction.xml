@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 方向键：圆形渐变，按下加深 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 按下时颜色加深 -->
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <corners android:radius="48dp" />
-            <solid android:color="#3B5BDB" />
+            <corners android:radius="100dp" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/primary_pressed"
+                android:startColor="@color/primary_dark" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="48dp" />
-            <solid android:color="#4F6EF2" />
+            <corners android:radius="100dp" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/primary"
+                android:startColor="@color/primary_light" />
         </shape>
     </item>
 </selector>
