@@ -11,3 +11,14 @@ captures/
 
 # 引入语音功能前的老版本备份，不进仓库
 app/src/main/backup_before_voice/
+
+# Vosk 离线语音模型（约 65MB），改为通过 Release 附件 + scripts/fetch-model.ps1 获取
+app/src/main/assets/model/
+
+# 构建产物 APK 不进仓库，统一走 GitHub Releases
+*.apk
+app/release/
+
+# 本地自动同步的工具规则文件，不进个人项目仓库
+AGENTS.md
+CLAUDE.md
