@@ -3,7 +3,8 @@
 手机通过**经典蓝牙（SPP 串口）**连接小车上的 **ESP32（BluetoothSerial）**，
 用屏幕上的方向键发送指令控制小车前进 / 后退 / 左转 / 右转。**横屏使用**。
 
-本仓库同时包含手机 App（Android）和已适配好的小车固件（ESP32 Arduino）。
+本仓库只包含手机 App（Android）。小车端固件在独立仓库，避免同一份代码放两处：
+[lhgj0319/esp32-bluetooth-car](https://github.com/lhgj0319/esp32-bluetooth-car)。
 
 > **模型下载**：见 [Releases](../../releases) / 或运行 `scripts/fetch-model.ps1`。
 > 离线语音模型（vosk-model-small-cn-0.22，约 65MB）与 APK 不随仓库分发：
@@ -32,7 +33,8 @@
 
 ## 固件（小车端）
 
-文件：`firmware/esp32_car/esp32_car.ino`
+固件代码只在小车固件仓库维护：
+**[lhgj0319/esp32-bluetooth-car → esp32_car.ino](https://github.com/lhgj0319/esp32-bluetooth-car/blob/main/esp32_car.ino)**
 
 - 蓝牙名称：**ESP32_Car**，经典蓝牙 SPP（`BluetoothSerial`），配对密码默认 `1234`
 - 指令：`F` 前进 / `B` 后退 / `L` 左转 / `R` 右转 / `S` 停止
@@ -40,8 +42,8 @@
 - 固件逐字符读取并**忽略换行符**，所以 App 端无需（也没有）换行选项
 - 上电后自检：前进 2 秒后停止
 
-烧录方式：Arduino IDE 打开 `firmware/esp32_car/esp32_car.ino`，开发板选
-"ESP32 Dev Module"（需安装 esp32 板包），直接上传。
+烧录方式：Arduino IDE 打开该仓库的 `esp32_car.ino`，开发板选
+"ESP32 Dev Module"（需安装 esp32 板包），直接上传。引脚定义与接线见该仓库 README。
 
 > 注意：`ledcAttach(pin, freq, res)` 返回 PWM 通道号是 **ESP32 Arduino 核心 2.x** 的写法。
 > 若你安装的是核心 **3.x**，`ledcAttach` 改为返回 `bool`、`ledcWrite` 直接传引脚号，
