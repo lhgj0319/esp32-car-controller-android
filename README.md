@@ -1,10 +1,20 @@
-# ESP32 蓝牙小车遥控（Android Studio 工程）
+# ESP32 蓝牙 + 离线语音小车（主仓库）
 
 手机通过**经典蓝牙（SPP 串口）**连接小车上的 **ESP32（BluetoothSerial）**，
-用屏幕上的方向键发送指令控制小车前进 / 后退 / 左转 / 右转。**横屏使用**。
+方向键或中文语音控制前进 / 后退 / 左转 / 右转 / 停止。**横屏使用**。
 
-本仓库只包含手机 App（Android）。小车端固件在独立仓库，避免同一份代码放两处：
-[lhgj0319/esp32-bluetooth-car](https://github.com/lhgj0319/esp32-bluetooth-car)。
+本仓库是主仓库，同时包含手机 App（Android）与小车固件（ESP32 Arduino）：
+
+```
+.
+├── app/                      # Android App 工程（Java，纯系统 API）
+├── firmware/esp32_car/       # ESP32 固件（Arduino IDE）
+│   └── esp32_car.ino
+├── scripts/fetch-model.ps1   # 下载/解压 Vosk 离线语音模型
+└── LICENSE                   # MIT
+```
+
+> 原来的 `esp32-bluetooth-car` 仓库已并入本仓库，只保留 README 引用，不再维护代码。
 
 > **模型下载**：见 [Releases](../../releases) / 或运行 `scripts/fetch-model.ps1`。
 > 离线语音模型（vosk-model-small-cn-0.22，约 65MB）与 APK 不随仓库分发：
@@ -33,17 +43,17 @@
 
 ## 固件（小车端）
 
-固件代码只在小车固件仓库维护：
-**[lhgj0319/esp32-bluetooth-car → esp32_car.ino](https://github.com/lhgj0319/esp32-bluetooth-car/blob/main/esp32_car.ino)**
+文件：`firmware/esp32_car/esp32_car.ino`
 
 - 蓝牙名称：**ESP32_Car**，经典蓝牙 SPP（`BluetoothSerial`），配对密码默认 `1234`
 - 指令：`F` 前进 / `B` 后退 / `L` 左转 / `R` 右转 / `S` 停止
 - **状态机模式**：收到指令后一直执行，直到收到下一条指令（或 `S`）才改变动作
 - 固件逐字符读取并**忽略换行符**，所以 App 端无需（也没有）换行选项
 - 上电后自检：前进 2 秒后停止
+- 自然语言指令：`前进2米`、`跑3秒`、`左转1.5秒`、`前进200cm`、`forward 2m`；距离换算由 `METERS_PER_SECOND`（默认 `0.75f`）控制
 
-烧录方式：Arduino IDE 打开该仓库的 `esp32_car.ino`，开发板选
-"ESP32 Dev Module"（需安装 esp32 板包），直接上传。引脚定义与接线见该仓库 README。
+烧录方式：Arduino IDE 打开 `firmware/esp32_car/esp32_car.ino`，开发板选
+"ESP32 Dev Module"（需安装 esp32 板包），直接上传。
 
 > 注意：`ledcAttach(pin, freq, res)` 返回 PWM 通道号是 **ESP32 Arduino 核心 2.x** 的写法。
 > 若你安装的是核心 **3.x**，`ledcAttach` 改为返回 `bool`、`ledcWrite` 直接传引脚号，
@@ -76,7 +86,7 @@
 ## 如何导入运行
 
 1. 打开 **Android Studio**（建议 2023.1+，自带 JDK 17）
-2. `File → Open`，选择本工程的 `BluetoothCarController` 目录
+2. `File → Open`，选择本工程根目录（含 `settings.gradle` 的那一层）
 3. 等待 Gradle 同步完成（首次会自动下载 Gradle 8.7，需要联网；
    若提示安装 SDK Platform 34，按提示安装）
 4. 手机开启**开发者选项 + USB 调试**，数据线连接电脑
