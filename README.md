@@ -5,6 +5,20 @@
 
 本仓库同时包含手机 App（Android）和已适配好的小车固件（ESP32 Arduino）。
 
+> **模型下载**：见 [Releases](../../releases) / 或运行 `scripts/fetch-model.ps1`。
+> 离线语音模型（vosk-model-small-cn-0.22，约 65MB）与 APK 不随仓库分发：
+> Release 里上传的是 `vosk-model-small-cn-0.22.zip`，解压后放到
+> `app/src/main/assets/model/`；一条命令搞定：
+>
+> ```powershell
+> pwsh scripts/fetch-model.ps1
+> ```
+>
+> 装好的 APK 直接下 `app-release.apk`（v3.1，对应本 README 的版本）。
+> 不想用脚本：手动下载 Release 附件里的 `vosk-model-small-cn-0.22.zip`，
+> 解压后把 `am/ conf/ graph/ ivector/ README uuid` 这几个直接塞进
+> `app/src/main/assets/model/` 即可。
+
 ## 硬件连接（L298N 电机驱动）
 
 | ESP32 引脚 | 接 L298N |
